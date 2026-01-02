@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Demography RGR</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --accent-blue: #3b82f6;
+            --text-dark: #1f2937;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--primary-gradient);
+            min-height: 100vh; margin: 0;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px; color: var(--text-dark);
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            width: 100%; max-width: 950px; padding: 40px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #e5e7eb;
+        }
+        .header h1 { margin: 0; font-size: 1.5rem; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .user-panel {
+            display: flex; gap: 10px; align-items: center; font-size: 0.9rem;
+        }
+        .role-badge {
+            padding: 5px 10px; border-radius: 6px; font-weight: bold; color: white;
+        }
+        .role-admin { background: #ef4444; }
+        .role-user { background: #10b981; }
+
+        .logout-btn {
+            background: none; border: 1px solid #d1d5db; padding: 5px 10px;
+            border-radius: 6px; cursor: pointer; transition: all 0.2s;
+        }
+        .logout-btn:hover { background: #f3f4f6; }
+
+        .controls-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px; margin-bottom: 30px;
+        }
+
+        .btn-action {
+            border: none; padding: 15px; border-radius: 12px; cursor: pointer;
+            font-family: inherit; font-weight: 600; display: flex; flex-direction: column;
+            align-items: center; gap: 5px; transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05); position: relative;
+        }
+
+        /* Стилі для заблокованих кнопок */
+        .btn-action.locked {
+            opacity: 0.5; cursor: not-allowed; filter: grayscale(100%);
+        }
+        .lock-icon { position: absolute; top: 10px; right: 10px; font-size: 1rem; }
+
+        .btn-view { background: #e0f2fe; color: #0369a1; }
+        .btn-add { background: #dcfce7; color: #15803d; }
+        .btn-del { background: #fee2e2; color: #b91c1c; }
+
+        .btn-action:not(.locked):hover { transform: translateY(-3px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+
+        textarea {
+            width: 100%; height: 120px; background: #1e1e1e; color: #d4d4d4;
+            border: none; border-radius: 12px; padding: 20px;
+            font-family: 'JetBrains Mono', monospace; box-sizing: border-box; resize: vertical;
+        }
+
+        .run-button {
+            width: 100%; padding: 15px; border: none; border-radius: 12px;
+            background: var(--text-dark); color: white; font-weight: 700;
+            cursor: pointer; margin-top: 15px; transition: background 0.3s;
+        }
+        .run-button:hover { background: black; }
+
+        .status-msg { padding: 15px; border-radius: 8px; margin-top: 20px; font-weight: 500; text-align: center; }
+        .success { background: #dcfce7; color: #166534; border-left: 5px solid #166534; }
+        .error { background: #fee2e2; color: #991b1b; border-left: 5px solid #991b1b; }
+
+        .table-container { margin-top: 30px; overflow-x: auto; border-radius: 12px; border: 1px solid #e5e7eb; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th { background: #f9fafb; padding: 15px; text-align: left; border-bottom: 1px solid #e5e7eb; color: #6b7280; font-size: 0.8rem; text-transform: uppercase; }
+        td { padding: 15px; border-bottom: 1px solid #f3f4f6; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="glass-card">
+    <div class="header">
+        <div>
+            <h1>Demography System</h1>
+            <span style="font-size: 0.8rem; color: #6b7280;">RGR Variant 7</span>
+        </div>
+        <div class="user-panel">
+            <span th:text="${username}">User</span>
+            <span th:class="'role-badge ' + (${role} == 'ADMIN' ? 'role-admin' : 'role-user')"
+                  th:text="${role}">ROLE</span>
+            <form th:action="@{/logout}" method="post" style="margin:0;">
+                <button type="submit" class="logout-btn">Вийти</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="controls-grid">
+        <button class="btn-action btn-view" onclick="setCommand('SELECT * FROM demography')">
+            <span style="font-size: 1.5rem;">👁️</span>
+            <span>Перегляд</span>
+        </button>
+
+        <button th:class="'btn-action btn-add ' + (${!isAdmin} ? 'locked' : '')"
+                th:onclick="${isAdmin} ? 'setCommand(`insert demography (region=\'North\', oblast=\'Chernihivska\', settlement=\'Chernihiv\')`)' : ''">
+            <span style="font-size: 1.5rem;">✚</span>
+            <span>Додати</span>
+            <span th:if="${!isAdmin}" class="lock-icon">🔒</span>
+        </button>
+
+        <button th:class="'btn-action btn-del ' + (${!isAdmin} ? 'locked' : '')"
+                th:onclick="${isAdmin} ? 'setCommand(`delete demography (id=\'1\')`)' : ''">
+            <span style="font-size: 1.5rem;">🗑️</span>
+            <span>Видалити</span>
+            <span th:if="${!isAdmin}" class="lock-icon">🔒</span>
+        </button>
+    </div>
+
+    <form action="/execute" method="post">
+        <textarea id="cmdInput" name="command" th:text="${lastCommand}" placeholder="> Waiting for command..." required></textarea>
+        <button type="submit" class="run-button">▶ RUN COMMAND</button>
+    </form>
+
+    <div th:if="${error}" class="status-msg error"><span th:text="${error}"></span></div>
+    <div th:if="${successMessage}" class="status-msg success"><span th:text="${successMessage}"></span></div>
+
+    <div th:if="${result}">
+        <div class="table-container">
+            <table>
+                <thead>
+                <tr><th th:each="header : ${result[0].keySet()}" th:text="${header}"></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${result}"><td th:each="entry : ${row.values()}" th:text="${entry}"></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>function setCommand(text) { document.getElementById('cmdInput').value = text; }</script>
+</body>
+</html>
